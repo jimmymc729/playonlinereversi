@@ -1529,7 +1529,7 @@
     content: ''; position: absolute; inset: 8%; border-radius: 50%; pointer-events: none; z-index: 3;
     border: 3px solid var(--hl-select, #ffe27a); opacity: 0.9;
   }
-  @media (max-width: 600px) { .more-games-row > span, .more-games-row .more-games > span { display: none; } .more-games-row .more-games { padding: 7px 9px; } }
+  @media (max-width: 600px) { .more-games-row > span, .more-games-row .more-games > span { display: none; } .more-games-row .more-games { padding: 7px 9px; } } @media (max-width: 359px) { .more-games-row { gap: 4px; } .more-games-row .more-games { font-size: 11px; padding: 7px 8px; } }
   .rule-line { margin: -6px 0 2px; max-width: 30em; text-align: center; text-wrap: balance; font-size: 15px; line-height: 1.4; font-weight: 600; color: #c8d8ec; }
   html[data-mode="light"] .rule-line { color: #40536d; }
   html[data-mode="immersive"][data-board] .rule-line { color: var(--im-text); }
@@ -2198,6 +2198,12 @@
     #sound-btn { width: 38px; min-width: 38px; font-size: 14px; }
     #score { font-size: clamp(16px, 6.4vw, 22px); }
     #score .dash { margin: 0 3px; }
+  }
+  /* the menu never loses its title: it scrolls from the top when it doesn't fit, and on phones it has the whole screen below the top bar, not just the board's square (2026-12-19) */
+  #mode-select { justify-content: safe center; }
+  @media (max-width: 700px), (max-width: 1000px) and (max-aspect-ratio: 11/10) {
+    #topbar { z-index: 30; }
+    #mode-select { position: fixed; inset: 0; padding-top: calc(98px + var(--safe-top)); }
   }
   /* ---- Lighter touch: solid title, normal-case controls, fewer boxes, softer glow ---- */
   #mode-select h1 {
