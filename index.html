@@ -2629,7 +2629,7 @@
   @media (prefers-reduced-motion: reduce) { .toast:has(.badge) { animation: toast-out 0.4s ease 4.6s forwards; } }
 
   /* the daily puzzle board */
-  .pz-board { background: var(--board-dark); width: min(100%, 420px, 58vh); aspect-ratio: 1; margin: 4px auto 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); box-sizing: border-box;
+  .pz-board { background: var(--board-dark); width: min(100%, 420px, 58vh); aspect-ratio: 1; margin: 4px auto 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); box-sizing: border-box;
     border-radius: 10px; overflow: hidden; border: 3px solid var(--board-frame-border, #0a2a5a); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25); user-select: none; touch-action: manipulation; }
   .pz-sq { position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .pz-sq { box-shadow: inset 0 0 0 0.5px var(--grid-line, rgba(0, 0, 0, 0.5)); }
@@ -2641,7 +2641,13 @@
   .pz-status.good { color: var(--sh-accent); } .pz-status.bad { color: #ff8a80; }
   html[data-mode="light"] .pz-status.bad { color: #c0392b; }
   .pz-meta { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--sh-soft); margin-top: 6px; }
-  .pz-shake { animation: pz-shake 0.35s; }
+  .pz-tray { display: flex; justify-content: center; gap: 6px; margin: 2px 0 8px; } .pz-tray img { width: 30px; height: 30px; filter: drop-shadow(0 0 1px rgba(200, 220, 240, 0.75)); transition: opacity 0.25s, transform 0.25s; } .pz-tray img.used { opacity: 0.3; transform: scale(0.5); }
+  .pz-sq.will { box-shadow: inset 0 0 0 0.5px var(--grid-line, rgba(0, 0, 0, 0.5)), inset 0 0 0 3px rgba(127, 224, 200, 0.55); }
+  .pz-sq.left::before { content: ''; position: absolute; inset: 0; background: rgba(255, 196, 77, 0.5); animation: pz-fade-in 0.3s ease-out; }
+  .pz-goal { text-align: center; font-size: 19px; line-height: 1.25; font-weight: 800; margin: 0 0 8px; } @media (max-width: 400px) { .pz-goal { font-size: 17px; } }
+  @media (max-width: 340px) { .pz-goal { font-size: 14px; } .pz-status { font-size: 13px; } .pz-acts .sheet-btn { padding-left: 4px; padding-right: 4px; font-size: 13px; } }
+  @media (max-height: 600px) { #puzzle-sheet .sheet-sub { display: none; } .pz-goal { margin-bottom: 4px; } .pz-tray { margin: 0 0 6px; } .pz-tray img { width: 22px; height: 22px; } .pz-board { width: min(100%, 420px, 46vh); } .pz-status { margin-top: 6px; } .pz-meta { margin-top: 2px; } }
+  .pz-acts .sheet-btn:disabled { opacity: 0.45; }
   /* motion: pieces slide, highlights ease in, cards rise (2026-12-15) */
   .pz-sq img { position: relative; z-index: 1; will-change: transform; }
   .pz-sq.hint { animation: pz-ring-in 0.18s ease-out, pz-hint-breathe 2.4s ease-in-out 0.2s infinite; }
@@ -2673,7 +2679,6 @@
   @media (prefers-reduced-motion: reduce) {
     .pz-sq, .pz-sq::before, .pz-sq::after, .pz-board, .pz-status, .sheet, .sheet-card, .sheet-body *, .overlay, .overlay > *, .result-extras > * { animation: none !important; }
   }
-  @keyframes pz-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   /* stats board, polished (2026-12-15) */
   #stats-sheet .sheet-card { width: min(100%, 580px); }
   .rating-hero {
@@ -8340,13 +8345,13 @@ function openStats() {
   pb.appendChild(ul);
 
   // daily puzzle
-  const pzs = sec('Daily puzzle');
+  const pzs = sec('Blackout, the daily puzzle');
   const pcard = el('div', 'pz-card');
   const solvedToday = puzzleSolvedToday();
   const ptxt = el('div', 'pz-card-t');
   const ps = puzzleStreakNow();
   ptxt.append(el('b', null, solvedToday ? `Puzzle #${puzzleNumber()} solved ✅` : `Puzzle #${puzzleNumber()}`),
-    el('span', null, S.puzzle.solved ? `${S.puzzle.solved} solved${ps ? ` · ${ps}-day streak 🔥` : ''} · best streak ${S.puzzle.best}` : 'Win a corner'));
+    el('span', null, S.puzzle.solved ? `${S.puzzle.solved} solved${ps ? ` · ${ps}-day streak 🔥` : ''} · best streak ${S.puzzle.best}` : 'Turn every disc black'));
   const pbtn = el('button', 'sheet-btn' + (solvedToday ? '' : ' primary'), solvedToday ? 'Play again' : 'Play');
   pbtn.addEventListener('click', () => openPuzzle());
   pcard.append(el('span', 'pz-card-ic', '🧩'), ptxt, pbtn);
@@ -8438,15 +8443,31 @@ async function shareWin() {
   } catch (e) { /* the share sheet was closed */ }
 }
 
-// whose move:the 64 squares|the only first move that wins a corner whatever the reply. Mined from computer games and checked (makepuzzles.js).
-const PUZZLES = ["b:b....w...b..w...bbbwbb..wbwwww..wwbwww..wbwwww....ww.ww..wwwww.w|g8", "b:..........w.bb.....bb....wwbw.....bww....bww.....w..............|e6", "b:................bbbb....wwwwbw...wwbbbw..wwb.w..w.wbb......b.b..|a6", "b:b...w.w.b.w.ww..bwwwwb..bwwbwbb.bwbwbb..bbbbbb..bbbwwb..wbbwwb..|f1", "b:.............b..bbbbwwwwbbwwwww.bwbwbbwwbwwbbb..bwwwww....bwww..|h4", "b:............b.w...wwbw....www.....wwbb....ww.......w............|b5", "w:....b.....wbbb...bbbbbbbbbbbbwwwbbwbbbw.b.bbb....bbbbb.....b....|g6", "w:......b.....bb..bbbbbb..bbwwbw..bbwbww...bbbb....bbb......w.....|f1", "w:.........bbb.....bbbb...wwwbbw....wwbb....wwwb..................|c1", "b:...wbb......wb...w..bwww.bbbbbw...bwwwbw..wwwbbw...wbb.w..wbbb..|h4", "w:..wbbw....bbb...wwbbbb..wwbwbbb.wwbbbbb.wwbb...bw.b......b......|d8", "b:w........w.w....bwww..b.bwwwwww.bbwwbwwbbbbwwbbb..wwbbbb.w..bbbb|c8", "w:...w..b....w.b..wwwwbbb.wwbbbbb.wwwbww..wwbw.w..w.ww.....www....|f1", "b:..wwwb..w.bww...wwwbwwww.wbbww...bwwww..bbbbwbb...wwb.b...wbbb.b|a4", "b:............w.w..wwww.ww..bbwbww..bbwwbwwwwbbbbwbbbbbbwwbbbbbbww|f3", "b:.............w....bbbw....bwww...bbwww....w.bw...w.w.b..........|e8", "b:w...w....w.ww...wbwww....bwwwbb.bbwwwwb...wbwbwb.ww.b..b..wb...b|d1", "b:..wwww.....www....bbwbbb.bbwwwwbwbwwww.b.wwbwww.w..w......www...|a6", "b:..bbbbb...wwwbw...wwbww..wwbwww...wwwwww.bw.wb......bb.....bbb..|h4", "b:w.wb.b.bwwwbbbb.wwwbwbw...wbbw.w.wwbwwww.bw.wwww..www..w..w.....|h3", "w:w........www.b..wwbwbbb.wwwwwwbbbwbwbwww.bwwbww....wbb......b.b.|f8", "w:........w.bbbb.bwwbwwbwbwbwwbbbbwbwbbbbbwbbwwbb.wbbbbb......bb..|h7", "w:...........wb.....bb..b...bbwbb..wwwbb....bbbb....bbbb....bbb.b.|f8", "b:.w.ww.....wbw.....bwwbbb..bbwbbb..bbbwbb..bbbbwb.bbwwwwwbbb..w.b|c1", "w:......b....w.b.b..bwbwb..bbbwbbwbbbbwwbwbbbbbwbw..b.bbww....w..w|h3", "b:............w.w...w.www..wwwwbb.wwwwbbb....bbbb...b.bb......bw..|a4", "w:.bbbbbb...bbbb..bbwwbbw.bwbwbb..bbwbw...bbbbbbb..bw..b....w.....|f5", "b:..www.....wwwwwb..wwbwwb..wwwbwb...wwwbb...wwwwb...www....ww....|e8", "b:..................b.bbbw...bbbbb..wwwwbb...bwbwb...bww......w.w.|f8", "w:..wwwb....bwwb..bbwbwwwwbbbbbb..wbbbbb..wbbbbb....bbbb...b.b.b..|c8", "b:..www...w.wbbw..wwwbbbw.wwwwwwwwwwbbbwww.wbbbww..b..b...b.......|a6", "b:..................w.w....bbbw.....bbww...bbbb.w.....www.........|f6", "b:..wwww....wwwww..wwbw....bwbbb....wbbb...wbbbbb.wbbbbb..b.bbb...|f3", "w:....w......www....bbbwb...bbbwwb..bwbbb...wbbbb...bwww...b..w...|c8", "b:.b...w...wb..w....wbbw..wbbwb.w..wbbwww..bb.bwb...b.bw....b.....|h5", "w:..w.....bbbb....bbbbww..bwwbbb...wwwbb....wwwb....ww.......w....|d1", "b:............w..w.w..w.ww..wwwbbw.wwwwbw..wwww.b....bw..b........|h5", "w:..bw......bww....wbwbbb...bbwbb..bbbbbbb.wbbwbbw...wb.b...wb....|f2", "w:..b.bbb...wbbb.b.bbbbbbb..bbbbwbbbbbbbwbwww.wwbb...www.b..wwww..|d1", "b:..b.ww..w.bbww...wbwbw...bbbwww.b.bww.....bwwb....w.w....w......|a3", "b:........w..b.b...wbb.bbww.wbbbbb.wbwwwbb..wbwbbb.wwbbbbbwwbbbbbb|a3", "w:...wb.....wwb..b.bbbbwb...bwwbww.bbwbwww..bbwwwb.wbbww..w..wwww.|h3", "w:.........b........bbbw....wbbbb...wwbb....wwwbw...ww.b......w...|b3", "b:.wwwww.w...bbbw..w.bbwb..wwbwb...bwwbbb..bww.b..bb....b.b.......|g1", "w:..bbb....w.bbb...bwwbbb..bbwwb..bbbwwwbwbbbbww.bb.bww....wwwwww.|a4", "b:..wbbb....bwbb...bbbwb.wbb.bwbw..bbwwwww..bw...w..www..w........|h4", "w:.bbbbbb..bbwbb.w..bwwwww..bbbwww..bbbbww..bbb.bw................|b4", "w:..................wbbb.....bbb...wwbwb....bwbbw..b.w.ww...bww..w|c2", "w:wbbb....bbbb.b..wbwbbb..wbbbb.b.wwwbwbbbbbbwbbbb.bwwww....bww...|f4", "w:...................bw.....bbb.....bbbw....bwwb...bbw......b.....|b5", "w:w........w....b..bwbbbbb.bbwbw.....bwww....b.......b............|f2", "b:....b.....bb...w..bbw.w...bwbwww..wwwwww..bbbwww.....w.......w..|h3", "w:..bw......bw......bbbbbb.wbbbbbw..bwbbww.bwwwwww..bbbw...bb.b...|d8", "b:.www....b.ww....b.bbbb..bbbbwb.bb.wwwwb....wwbw......w.w........|h6", "w:..b.bbb...bwwb...wbwwwbbbwbwwwwbb.bwwwwbb.bwwww....w............|d1", "b:....w.......wb....wwwb....wwwb...w.bwbbb...bbwwb...bw.wb........|d2", "w:................bw.bbbb.bwwbbbb.bbbwbbb..bbwbb..b.wbb....bbbb...|a6", "w:..www......w......wbw...bbbbbb...bbbb...bbww....b..w............|a5", "w:....w......w.....bwbb....wwbbb....bbb....bbwww...bb.............|a6", "w:...bw.b...wbbw.b..bbbbbbwwbbbbwb.wbbbbwb..wbwwbb..ww.w.b..wb....|f1", "b:................b.......wbbbb...bwbbw....wwbw...w..bw......bw...|a6", "b:.bb..b....bbbb.wwwwbbbwwwwbbbwbwwwwwwbw..www.b.w..www........w..|h5", "b:..................wwwb...wwwwbww.wwbwww...bbbbww.....b.w....b...|h5", "b:....bbbbwb..bbw.ww.bbwww.wbwbbb.wwwbbb....wwbwww................|a4", "w:................b..www..bbbbbb..bwbwb....bwwb...b.ww.......w....|a6", "b:...bw...w.bbww...wwbw...wwwbww...wbbww...wwbwwwb...bwwww..bbbbbb|a3", "w:..wwww....wwwb..bbbwwbb..bbbbb.....bbbw....bbbww..bbbbb...wb.b..|e8", "w:.........bbw.b..wbbbwww.wwbbbbw.bbwbbb..b...bb..................|d6", "w:www.bbb.wwwbwb..wwbwbww.wwwwbb..bwwbbb..bwwbbb.....bb...........|d1", "b:...ww.w...wwww..wwwbwbb..wbwbbb.wbbbbwb..bbwwwb...bbw...........|f1", "b:........bwww.....bwb..bb.wbwbwb...bwwbb...bwbwb...bbwww...bwww..|c1", "b:........w........wb..w..wwbbwbb.wwbwwbb..wbwb.bb..bbbb....wwww..|a3", "b:...................b.....bbbb.w..wbwww....wbww....wwww...w..wb..|c8", "b:...........b....wwbb.w..bbbbbb.bbbwwbwwwbbbbwww....b.w....www.w.|f8", "b:.....w.....bw..wbbbbbbw.wwwbwwwwwwbbwbw.bwbwbb....wwww...wwww...|h3", "b:...www...wwwww..bbwbbww.bwwwwwwwb.wbww..bwww.wb....w......bbb...|a7", "w:w.......ww.bb...wwbbb...wwwbbw..bbbbb...wbbwb.....bbwbb...bbww..|f6", "w:...bb.....bbbbbw..bbwbw.wwwwbwb.wwwbwbbbwwbwbbbw..bbbbw....b...w|g8", "b:.............w.b..bw.wbb..bbwbbb..bwbwb...wbw.w..www.w..........|c8", "b:.w.bbwwb..wbbbbbwbbwbwbbbbwbwbwb.bwbbwwbb.wbwbwb..ww..b........b|c1", "b:.............b....wwb.....wwww...bbbww......bwww.....bw.......b.|d2", "b:...........b......bbb....bbwbb..wwwww....wwb.w..w.w.............|a6", "w:............b...bbbbb.b.bbwwwb.wbwbwbbbwbbwwwwww..wwww....wwwww.|g4", "b:.b.......www.b....wwbb..bbbwb......www.....www.....wb...........|c5", "b:..b........bw.w....wbwb....wwb...wwwbb....wbbb.....bbbb.......bb|c4", "w:............b.....b.bb....bbbwww..bbbbw...bwbbb..b..............|d3", "w:..b.b.b...bbbb...bbwwww...bbwwbw...bw..w..w.bb.w.....b..........|f1", "w:...bw.....wbwb..w.wbww..bwbbbb..wbbbbb...bbbb...b.wbbw.....bbb..|a6", "w:......b.w...bb..wbbbbbb.wwbwwwbwwwbbbb.bwwwbbw....bwbb...bbb.bb.|e8", "w:...bbw..w.bbwb...bbbbbbwbbwbwbwwbbbbbwww.bwbwwww..bbbw.......w..|c1", "b:......w...bbbw..bbbbwb...bwwwb...wbwww...bwwww....www....w.ww...|c8", "b:..wwwww...wwbw.b..wwwbwb..wwwbwb..wwwbwb.wbbbwwbw.bbbbw..bbbbb..|a5", "b:bbbbbbb...wwww..bbwbwwb..wwwww..w.wwbwb..wwbbw...wwwwb....bbbbb.|b5", "w:...bww.....bbw....wbwbb..wbwbb..wbwbbb..b.bwwb...bb.............|b6", "b:..............w...bb.w...bbbwbb..bwwww..bw.w.w...w..............|c6", "w:...bw.w.b...bw...bbbwbbbwwbwwbb.wwbbbb..wwbbbw..wwbbbb..wwwwwww.|a3", "b:............bw......bbb....wbbbb...wwwww..wwwb....b.ww......w.w.|f8", "b:..bw..w...bbbw....wwwbw....wbbw..wwwwwbb..wwwbb...b.bb.w...bb...|f1", "b:..........wwww.b.bbbwbbb.wbbwb.b...bbwb....bbbw.....ww.w.....w..|h6", "w:.bbbbb....bbbb.w..bbwbww..bwbwbw.bbbwbww.bbwwb.w.bww.......w....|b3", "b:...........w.......wwb....bwww..wwwww....wbw..b.w..wwb....bbb...|a6", "b:b........b.b.....bbbwww.bbbwwwwwbbwbwwbbbbbwwbw.bbwwwb.wbbbbbbb.|h6", "w:..........wb.b....b.bb...bbbb.w..bbbbw..wbbwwbb.wbbbbwb.wwwwwww.|a5", "b:...................b......bbww..wwwwww..bbwbb.w..wbbbb....wb....|a4", "w:..............b...wwwbw..wbwbw...bbbbbw.bbbbb.....b.............|d7", "w:........b...wb...bwww....wbbw.wbwwbbwwwww..bbbbb..bbb.....b.....|a3", "w:...www....wwwwb...bwwbbw...bbwbw..bbbbbw..bbbbbw..b.b..w.......w|d7", "b:.....................bbb...www.....wwwww..w.bbw........w........|h6", "b:bbbbbb....wwww...bbwwww.bbbwbww..bwbwww..wwbww..w.wbw.....wb....|a6", "b:..bbbbb...bbbb.w..wbbwww..wbbwbw..wwwbww.bwwbbbw..wwww....bw..w.|f8", "b:................bb..ww..bbwwww..bbwwww..bwwwbww.bwwbww...wwwww..|g5", "b:........bw.......b..w....wbww.w....bwbb.....ww........w.........|f7", "b:w........w.......wwwww..bbwbwbbwbbwwwwwwbbwbwbbwbwww...w..wb....|e8", "w:..w.b...b.ww.....bbww...bbbbw....bwwbw...wbbbb......w...........|a3", "b:.....w.....www....wwwbbbwwwbbwbbwwbbbbwbwbbwwwwwbbbbbb..bwwwwb..|h7", "b:b.wwb...bbwwbw..bbbbbw..bbbbbw..bbwwbw..bbbwb.....wwwww.........|b1", "w:................w..bbb..bbbbbb...bwbbb...bbww....bwww....wwww...|e2", "w:.wwwwww...wbbw....bwwbbb..bbwbbb..bbbbbb..bbbbwb..bbbb.b...b.b..|e8", "w:..........w..b...wwwb.wb.wwbbbww.wwwbbb..b.wbwbb...www.b...ww...|h5", "w:.b.www.w..b.www...bbbbb...bwbbbb..bwbbb...bwb.....wb.....wwwww..|c1", "b:b........b......wwbbbb..wwbbwww.wwwwwwwbwwwwwww.w.www.....bw....|a2", "b:..........wwww....wwww.b.wbbwwbbwwbbbbb.wwbwbbw.w.bbbb.w....bw..|h6", "w:.bbbbb..b.bwwbb.bbwbwbwwbwbbbbwwbbbbwwwwbbbbbbww.....b........b.|e8", "w:...b......bbww.bbbwwwwb.bbwbwbwwbwwbbwbbbwwwww....wwbb....wbbb..|h3", "w:.b..w.....bwwb....wbbbb..wwbbbbb.wwbbbb.w.wwbbb....ww........w..|c1", "w:...........wwbb.....wb.....bbww...bbbw.....bbw....wbw......w....|f1", "b:.w.w......wwww...wbwbwb.bbbwwww.bbbwww..b.bwww.....www......w...|c1", "b:.wwwww...wwbww...b.wbww.b.bwwbwwwwwbbwww.wbwbwwb..bbww.....bww..|c3", "w:..bwwb....wbbb..bwbwbbb.bwwwwbb.bbbbbbbbwwwwwwb...bbbb....bbbb..|a2", "w:..bbbb....bbbw....bbwww.wwwwwwww.bbwbwww.bbww..wb..w.......wb...|a6", "b:..bbww....bbbw.w.wwbbbw.wwwbbwwwbbbwbbwwbbbbbwww...bbw..........|h3", "w:...b.b...bbbb.....bwwb.....bwbb...wwbb....wwbb.....wb.......b...|g5", "w:wwww....wwwww...wwbwbbb.wwbwbbbbwwbwwbbb..bwbbbb..wwbb.b...w..b.|f8", "w:..wbbw..w.bwbw..wbbbbbbbwwbwwwb.wwwbwwb..wwbbw....b.bbw..b.b...w|c8", "b:..bbbbbb..bbbbbb..bwwwbb..bbwbw...bbwbww..bbwwww..b.w..w........|h4", "b:.........w........wbb..b..wwbb.b...wwbwb....wwwb.....w..........|c5", "w:.b.wwwww..bwwbb...wwwbb....wbwbb...wwbb....w.wb......w..........|c1", "w:.......w.....ww....bww.....bbwww...bbwwb...bwbbw..bbbbb....b....|b8", "b:..bbbbbbw.bbbbbb.wbbwbb..bwwwbb.bbwwbbb..wwwbb......b.b........b|a3", "b:bbbbbb...wwwwww..wwwbwwb..bwwbw..b.wwwwb...wwwww...ww..w.....w.w|e8", "b:..................w.......wwww...wwbw.bbwwwwwwb...wwwww...bbb...|f5", "w:..wb.......bb..b.w.bwwb...wbwbbb..wbwbwb..bbb..b...b............|h3", "b:..bbbb....wwbb.....wbbww...wbwww...wwbww...wwwww..wwwwwb.w.wwwww|c8", "w:..w.bw.....wwwb...bwwb...bbbbww.b.bbbbbb..bwwww...bww......w....|b3", "w:www...w..www.wb.wwwwwbbwbbbbbbb..bbbbbbw.b.bbbww...b.w..........|e7", "b:...b.w...wbbbb..bbwbbbw.bbwwwbwwbbwwwbw.bbwwwww.................|c7", "b:..bbb.w...wbbwww..wwwww...bwwwbb.bwwbwb...wwww.....w............|f7", "b:...ww.w....www....wbbwbb.wwbwbwbw.wbwbbb..wwbbbb..wwb.......w...|f1", "b:..wwbb....wwwb...wbwww..wwwwbww...wbbbw..wwbbbww..bbbb.w.bbbbb..|b1", "b:..b.www...wwbw...bbbb.w.wwbwww.b.wwbwwbb..wwbbbb..wwwb.....bbb..|b1", "b:................b..bbw.w.b.bwwwwbbbwbbww.bwbbbw..ww.b...........|c4", "b:w.b.....w.bbbb.wwbwbbbw...bwwwww.w.bwbww...wbwww...wwb.......bbb|h3", "b:.w.ww..b..www.b...wwwbw..wwwwwwb.bbbbbw..bbbbb.w................|c1", "b:....w.w.....ww...bbbwbbb..bbwb.b.bbwwwwb.bbwwww..b.wwwwwb...w..w|f1", "b:..b.w...w..www..wbwbwwbbwbbbwwbbwbbwbbb.wbwbbb.w.wb...w.w....w.b|a7", "w:..................b.......wbb.ww...wbbw...bwwb......wbb.........|f4", "w:.b.wbb....bwbb...wwbbbw...wwbbw...wwwww....bbbwb...bb...........|c1", "w:.....................ww.wbbbbbb..wbbwb...bwwbw..b.wwww.....www..|a6", "w:..w.bw....wbbb...bbwbbb..bbbbb...bwbbw...bbbbb...bbwb.....www...|a4", "b:............w.......wwww..bbwwww.wbbwwww.wbwbbw...bbbb.w.wwwww..|h6", "w:....wbbw.....bb....wbbw...bbwbbw..bwbbb..bw.bbb.......b.........|d6", "w:...........b.w.....bb..w...bbbbw..wbbbbw..wwbbbw..w.w.b.........|g3", "b:..bbbb..w.bbbb...wwbwbbb.wwbwbwbwwwww.wbbw.bw...................|a3", "w:.wwwwwwwb.wbbwwwbbwwbbwwbbbbbbb..bbbb...bbbwb.....wbww.....www..|a5", "w:...........bw..b..bbbw.b...wwbwb..wwwbbb..bwbwbb..bbww....b..www|h7", "b:..........bbwww...bwbwbb.wwwwbbb.wwwbbbb.wwwbb.w..ww.......w....|b3", "w:............wb...w..w....wbbw....wwwbw......wbw.......b.........|f7", "b:..bbbb...wwwwb.b.bwbbbbb...wwbwb...wwwwb..w.wwbb.....b.....www..|c5", "w:wwwwwb..wwbbbw..wwwbwwbbbwbbwwb.wwwbbbw..wwbbw....bbb....b.b.b..|c8", "b:.w.bbbb.w.bwwww..wbbbwwb..wwwbwbbbwwbbwb.bwbwwwb..bwww.b.bb.....|a3", "w:..........w.......wwbbww.bbbbbwbbbwbwwbb.bbwwbbb.bbbbb......b...|c8", "b:..........bbbbw..bwwwwbbbbwwwwb...wwwb....w.bbb......w..........|d6", "b:...b..w...b.ww...bw.ww....bbww.wwwwwwwww..bwbwbw..wbbb..........|f1", "b:...........b.bw...wbbww...wbwbw...wwwbww..w.wb..................|e7", "w:..wwb.b...bbbb.b..bbwwbb...wbbwb..wwbbwb..wbwbwb..bwwwb....bww.b|h7", "b:...bbb....bw...w.wwwwwwwwwwwwww..wbwww..bwww.w..bw..............|g6", "b:.......w..w.wbw...ww.bww.bwbwbwwbbbbbwwww.b.bbww.......w........|h2", "b:....w......w......wbbb...wwwbbb..bwbbb.b..wwwwww...www....w.w.w.|f8", "w:....b.....wbb....bbbbwbw.bwbwwbw.bwwbwbw.bwbwbbw..wwwwbw.....w..|d1", "w:......b...wbbb....bbbbbb.bbbbbb..wwwwbbb..wbbbbb...wbw.b..wwwww.|h4", "w:....wb.....wbw....wbw.....bwb....bbwb....b.wb...wbww.......w....|c6", "w:..............wbbbb...wbbbbbbbwb.wwwbbb..bwbbbbb..bwwbw...www..w|h5", "w:b....w...b...wb...bbbb.....bbbb....bbww....wbbbw..wwwbbb...wwwww|e2", "w:.wwwwww.w.wbww..wwwwww..wbbbwb..wbwbwb..wwbwbb..w.bbbb....bb.w..|b7", "w:........w.b..bb..wwwbbb.wwwbbbb..bbbbb.....bb........b..........|h4", "b:..wbb.bb..wwbbbb..wwwbbb..wbbbbb..wbbbwb..bwww.b.b.bww.....b..w.|f8", "b:..wwww....bwwb.b...wwwbb..wwbbwb.wwwwbbb.w.....b.w..............|c6", "w:.bbbbb.b..bwb.bb..bbwwb.wwwwbwbbwwwwbww.w.bwww....bwww....bww...|g1", "b:w........w.b.b...wwbb...wwbbww...wbwww..bwwwwww..wb.............|d7", "b:...........ww....wwwwww..w.wbbw.wwwwwww..wbbbb.ww.bbb.....bb....|a6", "b:...bw.....bbwb....bbwbbb..bbwbbb..bbwbbb..wwwwwb..wwww....w.www.|d8", "b:bbbbbb..bbbbb...bbbbbbb.bbbbbbw.bbwwbww..b.www..wb.www.....wb.w.|f8", "b:...w.b....wbbb.....bbwww..bbbbw..bbbbbbw..bbbbww....bb.w....bb..|h4", "w:..bwwb....bbbb.b..bwbwb..bbbwbw.bbbwbw.w.bbbwww...b.w.w........w|h3", "b:.bbbbbb....wbw....wbww...wwww.w..bwbwb.w..bbbwb.......w.........|f7", "b:....................w.....bww.....wwwb...bwbbb...ww..b..........|c8", "b:...b.w..w.bbbw..wwbbbww.wwwbbw..wwwwww...wwwwww.bwwwww..bbbw....|a6", "w:..........bw....wwww....wwwwbw..bwwwbww.bw.bb.....bbb....bb.b...|d8", "w:.................wwbb.b.wwwwbb...bwbbw..wwb.bb..wb..............|d7", "w:...........bw....wwbbw..bbbbbw...bbwwb..bbwbb.b.b.wwbw....w..b..|a5", "b:bbwwb....bbbbw...wbwwbb.wwwwwb..b.wwbb...wwbb...w.b......b......|a6", "w:..........bb......bbb...bbbbbb....wwbwbw...bbbbb..bw.wb......w..|f2", "b:..wwww...bwwww..wwbwwwww.wwbww...wwwbw..w.wwwb....w.bw....w.b.w.|g7", "w:..bw....bbbbw...bbbwbw..bwbbbb..bbbbbbb.bbbwb.....wwb....w.wb...|e1", "w:............b....wbbbb...wwbbbb.wwwwbbbbbbbbbb....bbb.b.....b...|h4", "b:.w.w......wwbb..wwwwbb..bbbbbbb.bbwwbbb.bwbbbbb...bwb.....wwwb..|c1", "b:..........w....wwbbbbbbw.bwbww.wbbbbwww..bbbww.....wwwww...wwbbb|h5", "b:....bbb....bbb....bbwbwwwwwbwwww.wbbwbwb.wwwwbw...wbbwb..w..wb.b|c8", "b:..................bw.b.....bbbbb..wwwww....bbww....b.w.w........|h6", "w:....b.....wwwwb...wwwbb..wwwbwbb.bbbbb.....bw...................|h3", "b:...bbb....bbbb...wbwbbww.wbbbwww.wbwbw.b.bbwbb....bwwbb....ww.w.|f8", "w:..........wb.......bbb....bbwb.w.bbbbbwb.wwbww....bbw....b.b....|c8", "w:...bw.....wwww..bbbbbbbb..wbwwww.wbwbww..wbbwb.w..bb.wb......w..|g6", "w:....b.w....bbbb...wbwbb...wbbwb...bbwbwb.bbbbwww..wwww....bw....|c2", "b:...........bww......w....b.wwbb.bbwwbbw..wwwww...wbbbw..........|c4", "w:..........b.b...wwbbbb..wbbwbb..wbbbbbb.wbbwbbbbwbbbbb...bbbbbb.|h5", "b:............w..b..w.wwb...bwwbww.bbwwbww.wbbwbww..bbww...b..www.|d8", "b:...bbb..w.bw.b...wwwwwb.wbwwwb...bbwb.....bbwb....bbbw.....bbb..|a3", "w:w.wbb...bbbb....bbbbw...wbwwbw..wbwbb.w.wbbbb....b.b......www...|c7", "b:..b..ww...bbww....bwbb.bbbwwbbbwwwwwwbww.wwbbbbw..wwww....w.....|e1", "b:.wwwww.b..wwwwbbbbwwbbbb.wwbbwbb.wbbbbbbbbbb..bb..w..w.b..w.....|g1", "b:...........wb...wwwbb...wwwwwww.wwwbww..wbwbww.....b..w.........|g3", "w:w.www.b..wwwwb..wwwwbww..wbbwbb.wwwwbb...wwbb...bbbbb...wbbbb...|f1", "b:.w.www....wbb.....bww.bw.bbbbbwb..bbwww..wbb.w..................|c1", "b:............bw..wbw.w.b.wbbwwbb.wwwwwwww.wbbbb..w.....b........b|a6", "b:.........w........wbbb...wwwbbbb.wwwwbw...bw.wb......w.b........|c7", "w:................bbw.b....bwwww..bbwwww..bb.wb...bb..............|a4", "w:...wbb.....b.b...wbbbbb...wbbbw...wbbw....bww....b.w............|c2", "b:.........w........w.w.w....wwwww...bwb....bwbww...bbw.....bw....|h2", "w:...w.....www.w....wbw...bbbwbww..bbbwbbb.b.wwwb....bw.wb........|h6", "b:.w.bbw....wbbw...wbbbwb.w.bbbwbw..wwbwww.wwwwwww....bw..........|c1", "b:...bb...w.wbbb.wwwwbbbw.wwwwwwwwwbwbwbw.wwwwww..w.w.............|h3", "b:..wwwww...w.bb....wwbbbb..wbwbbb.wwbbwbb..wwwbwb...bbwww..bbbbbb|c7", "b:..www.b.w.bwbb...bwbbwb.bwbbbbb.wwwwwbb.bwwwwb.b..wbbb..........|a3", "w:..ww......ww....wwwwbb..wwwwwbb.wwbwwbb.wbbbbbbb....bbbb.......w|a7", "w:..b.bbb...bbbb...bwwbb..bbwbbbb.wwbbbbbbwwwwwwww..bbbb...bbbbb..|d1", "b:..........w.ww..wwwwwwwwwbwbwbwwwwbbwwbwwwwwbbbb...bbb....bbbb..|h2", "b:..bww....wbww....wwbwb...wbwwb...wbbwb....bwww....b.w...........|f2", "w:..b........bb.......bb...w.bbww...wwbw.....wwb.....w..b.........|e1", "b:..wwb.....wwwww.wwwwwwwbwwwwwwwwwwbwbbww.bwwwb.wb....w..........|b1", "w:...w......bwb..b..bwb.bb..bbbbbb.wbwwwb..b.www.b................|h5", "w:.wwwwww...wbwwb...bwbbw...bbbwbw.bbbbbbb...bwwbb..bwwbb...wwwwbw|h7", "b:....b.....w.bb...bbbbbw..bbbww..wwwwwwb..wbbw...w.bb.......b....|a6", "w:........b.b..w...bbwwww.wbbwwwbwb.bbbwbw.bbwbbww..wwwwww..w..www|a3", "b:...w......www...bbwbbw..bwbbbwwwbbbbww..bbwwww..b.bww.....wbbw..|f7", "w:....................wb...wwwb...bbbbb.....bbw....b.w.w..........|b6", "w:..bbww....bbww....bbwbb...bwbwb...bwbwww..bbbwww..bb.w......w.b.|b1", "b:.......w..ww..wwbbwwwbwbbbbwbwwb.bwbbwwbbwwwbbbb..w.wbbb.www..wb|e8", "b:..bwwb....bwww.w.bbbwww..bbwwbwb.bbbww.wbbwwwww...bwbb...bbbbb..|h3", "b:............bb....wwwbw...wwwwbw..wwwbbb..wwbww...wb..w...b.....|b6", "b:............wb......wwww...wwbww...wwwww..bbbw......w.w....w.b..|f7", "w:...........b.bb....wbbw...bbbb....bbw.b.bbbw....................|e2", "w:.....w..b..www..bbwww...bbbbbbb.bbwwb...bbwb.b...wbb....w.wb....|a7", "w:...........bw.....bbbw....wbbbwb...wbwww...wwbww..bbbbb.....bw..|d8", "w:..................b..b.b.b.bbbb...bwbbb....bwbw..bbbbww..w.bbwww|c6", "w:.b..w.....b.ww...wwbwwww...bbbww.bbbbbbw...bwwbw..w.bb......bbb.|c1", "b:.................wwwbw..bwwwbbw..wwbbwbw.wbbbwbbw.b.bw.....w.b..|a6", "b:..ww...w..wwwww..wbbwwwb.wwbwww.wwwwwww..wwwbwb...wwwb...b.wbw..|g7", "w:..w.......www....bbbwb....bbwb....wbbwww...bwbw...bbbbb....w....|f8", "b:bbbbbb..bbbbbbw.bbbwbw..bbbbwb...wwwww.....wb...................|g6", "b:...b..w.....bw.....wwwb...wbwb.b.wwwbw.....bw.w...b.............|f1", "w:.........bb.......bbbwww.bbbwww...bwbb....bbwbb...bb.w.....b....|a4", "b:..bbb..b..bwwwbb..wbwwbb..wwbwbbwwwwwwbb.wwwwwbb..wwbw.b...wwww.|b8", "w:...bw...b.bww...bbwbw...bwbwww..bwbbwb..bbbbbb...bbww...b...w...|a7", "b:..bbbb.b..wwwwbb..wwwwbb..wwbwbb..wwbwbb..wwwwbb..wwbb.b..wbbb..|b8", "b:..w.www...wwww...b.ww.b...bwwww..bbbbwbb.bbwbbw...bwwwww...bwb.b|d1", "b:.............b..bbwwb....wwbwb..wwbwwb....bbwb.....www....wb.ww.|e8", "b:..b.......bb...ww.bwbbw..bbwwwwwbbbwbbw.wbbbwwww..b.w...........|h3", "b:..wwww..w.wbbw..wwbbbww.wbwwbw..wwbwbb..wwwbwbb...wwbww..www.bww|e8", "b:..bbbbb...wbbb...wwwbwwwwwbbwbw..wbwwwwwbbwwwbw...w..b.w..w..b..|h6", "b:................bbwwwwwbbbbwbwbbbbbwwwbwbbbwbwbw..bwwwww..bwwwbb|b2", "b:.bbbb.....bb....bwbbw..wbbwwwww.bbwwwbb.bwwwbbb..wwbbb......wb..|a2", "b:....w.w.....ww....bbw...bbbbw.w..wwbww...wwwww.......w..........|f1", "b:.w.wwwww..wbwww...bwwwwb.bbwwww...bbbwww..bbbbw..bw.b...b.......|c1", "b:.........wb..b...wwwww....wwbbw.wwbwwwww.bbbbwwb...bb...........|d2", "b:..........wwbw.w..wbbbw..bbwbwww..bwwbww..wbbwww..wwbbw...wwbb..|h3", "w:.........w..b....wwbb.b..wbwbb...bbbwww...bwbwb...bbbb....bbb.b.|f8", "b:....b......b......bwww.w..bwwwww..bwbwbw..wwbbbw.wwwbb......wb..|c2", "w:..........wb.....wwww...bbwbw...bbwbw...bbwbb...wbwwwb..bbwbb.b.|f8", "w:..wwww.....www.b..wwwwbb..bbbbwb...bwbbb...bbbw...b.bb.......www|h6", "b:.............w.....w.w....bwbw....bbwwb.bbbwwww...b...w...b.....|e7", "w:.b.wwb....bwb...wwwbwww.bwbwww..bbbbwbb.w.bbbb.....bbb......w.b.|c1", "w:........b..bb....bbbb....bbbwbb..bbbbb...bbwbbbb..bwwbbb..bwwwbb|b7", "b:..b.w.w....www..b.wwb..bbbwwwbb.bbbwwwb...wwbw.b..wbww...bbbbbb.|f1", "b:..w.w...bwwwww.bbbwbbbbbbbbwwwbbbbbwwwbbbbbwwwbbb.b..w.b..b.....|d1", "w:w.bbbbb..wbwwb..bbbwbww.bbwww...bbwwww..bbbwww......www........w|b1", "b:.w.bbw..bwwbbw..bbwwbw..bbbwbw..bbwbwwwwbwwwww.bb.bwb....bbbbb..|g3", "w:w..www...w..ww....wwbw...bbwbb...bbwb...bb.w.....b.w............|c6", "b:..w.......ww.b....wwb....w.bb....wwbbb...bwbbb.....wbw...wwww.w.|f8", "b:..www......bb...ww.bwb...wbbbwb.w.wbbww.wbbbbw..w...b...........|a4", "w:...........wbbb.wwwbbb.bwwbwbwbbwbbbbwwb..bwbw......b.......b...|c2", "w:.bbbb.ww...bbww..bbbbw..wbwwbw..bbbbbww.bbwbbwww..bww.....bwww..|f1", "b:..........bw...wwwwwwbw.bwbbbwwbbbwwwwwbbbbwbbwb...wwwbb.....wwb|h3", "w:................wwbbbb.w.wbbbbbbbbwbbwbwbbwwwwb..w...w.bw.......|h6", "w:..b.bbb...bbbbb..wbbb...wwwwww.wwwwwwwbb..wbww....www.....wwwb..|d1", "b:..................wwwbbb...wbbb...wbwbw...bwbww...bbwww...b.....|f8", "b:........bw......bwww....bwbww.b.bwwbwb..bwbwbw..bwwbbb..bwwwwwww|e3", "w:...............b...bwwb...bbbbww...bbbwb...bbw....bbbw......ww..|h3", "b:...b........b......wwb....wwbb.w.wwwwwwb..bbwww...b....w........|h6", "b:bb.w..b..bwwwww.bwbbwww.wwwbww....wwwbb..wwwwb....www...........|d8", "w:..bbw.w.b.bwww...bwbww.bwwbbbwbbwwbbbb.bw.wwwwb........b........|h6", "w:......bw....bbbwwwwbbbb.wwwbwbbbwwwbwb..wwwbwb....wwbb....wwwb..|g8", "w:...wwb....wwwb.bbbbbwbb..bbbwwb..bbwwbbb...wwb.w..w.............|h3", "w:..bbbw....www...wwwwbb..bwbwwbwwbwwbbbb..wwbwbw...bbbw...b.b.w..|c8", "b:b.w......w.....ww.bbbbw.wbbbbwb.wwbwbw.b.bwww.w....wb.......b...|h3", "w:.......w.....ww...wb.wwb.wwwbbw..bwwbwwwbbbb.b....bb.....b.wb...|c8", "b:....................bbw....wwbwb...wwwwb...bwwwb..b...w.........|e7", "w:....wb......wwb...b.wbw....bbw.b..bbwbb....bwb......w.......w...|g4", "w:................wbbb.w..wwbbbb..w.wwb...bbbbbb....w...b.........|g3", "w:....w.....wwwwb...wwwbww.bbwbbbw.bwbwbbw.bb..bbw.bb..b....b.....|h7", "w:..wwww....wbbw..b.bbbb..wwwwbbw.bwbbbbww.bwbwbbbb.wwwb.....bbb..|a6", "w:b.b.bbb.b..bbw.wbwbbwwww.bwbbbww..bwwbb...bbwbbb..bbww....bbbbb.|d1", "w:..........wb......wbb.....wwbw....wbbbbb.wwbwwb...bwww...b..w...|c8", "b:..........wwb...wwwbw...bwbbw...bwwwww...www.b..w.b.......b.....|a6", "w:..................b.bbbw.b.bbbww..bwbww...wbww....bb.w...b.b....|c8", "b:b..wwww.bwwbbw..bwbwwbb.bbwwb...bwwbbb..bwwwwb..bwwwbb..bw..bbb.|c1", "w:....bw....bbbbb..wbbw...w.wwww..wwwbwb..wwwwbbb.w.wwbb....bbb...|f3", "b:..bbbb..w.bbbbw..wbbwwww.wwwwbww..wwwbbw..wbwbww..bwww.w.bbbbb..|a4", "w:...w.w....www.....bwbbb...wwbbw..wbbb.....bwwb...bbwww.....bww..|f5", "w:.wwwwww...wbbb..bbbwbb..bbbwwwww.bwbbb.w.b...bbw.b..............|c6", "w:..wwww....wwww....wwww..wbbbbbbb.bbwbwbbbbbbwwbb.bbwww..b.wwww..|b3", "b:..bbb.....bbbw..wbbbbb.wbbbwbbw.bbwbbwwwwwbwwbw...wbb..wbbbbbb..|h6", "b:..wwb.w...wbbw..bbbwbww.bbwwwww.bwwwbw..bwwbwb..b.bwwb...bbbbb..|f1", "b:.w.bw.....wbbw..bwwwbbwwwwwbwbbbwwbwwbbbbbwwwwb...bwww....bwww..|c1", "w:...w.......w......bwb.....bwbb...wbbb...wwbww....b.w.w..........|b3", "w:..wwwww...wwbb..wwwwbb..wwwwwb..bbbwbbb.wbwbbbbb..bwb....bbb.b..|e8", "w:w.wwww.b.wbbbwb.wbwbwb..bbbwbwb..b.bwbbb....bwb........b........|h6", "w:..wwww.....bww.b.bbbbbbbbbbbwbbb...bwbbb..bwbbbb..wwwbb..www...b|h7", "w:............b.......bw.b..bbwwb...bwbbb...wwwbb.....b.b.........|h5", "w:...ww.b...bwww..wbbwwwwwbbwwbwwwbbbbbbwww.bwwbb...bbww....wwww..|b6", "w:b......w.b.w.bww..bwwbb...bwwwbb..wwwbwb.wwwbwbb...wbb.b...wb...|h3", "b:..bbbb....bbww..wwbbbwbbwbbbwbbbwwwwbwbb..wwwww.....w..w.....w..|g7", "w:w.......wwb.....wbww.b..wwwwbbw.wwbbwbb..wbbwb...bwwbb..b.bbbbb.|b8", "w:wwwwww..bwbbww.bbbwbwbb.bbbwwbbwb.wbbbbbbbb.bbw......w......w...|h3", "b:.........w........w.......wwb.ww...wwbw...bbww....b.wb..........|e8", "w:........b..www.b.bwwwbbbbbbbbwbb..wbbbwbwwwbbbbb..bbbb....b.....|a3", "w:.www..w.b.wwww..bbwwwww.bwbwww..bbwbbb..bbwbb.....bbbb..wwwwww..|a7", "b:............bb.w..wwwwww..bbbbww.bbwbbw..bbbwbb...bwb....b..www.|d8", "b:...bbbbb..w.bbbb...wwbbb.wwwwbbb..wwwwbb..wbbwwb.wb..ww.wb......|e7", "w:...............b....bwb...wwwbww..bbbbbb..bbbb....bb.b..........|h3", "b:....w.......w.....b.ww....bbww...wbwww...wwbb....wbbbb....bbbbb.|g4", "w:..........b..w..bbbwwww.bbbbww.wbwbwbwbbbwwbbwwbbwwwbb.b.bbbbb.b|g8", "b:...........w.....wwwww...wwwbwwwwwwwwbw.wwbwbwwww.bbwb....bbbbb.|a3", "w:............b.....bbw.....bbbbb...wwbb.....w.bb...bw..b.........|d2", "b:.b.w......bw......bwwwww..wwbbwb..wwbwb...bbwbww..bbbb.w...bb...|h5", "b:...........bbw.....bbbwb.bbwbwwb..bwwwbb...bwbbb..wwww....w.www.|d8", "w:.bbb.b....bb.b...wwwbww...wbbww..wbwbbb..b..bb..................|e1", "w:..........bbbw....bbbbbb..bbbbb....bbb....b.bw...b..ww.....w....|e1", "b:..bw......bww.w...bwwwbb..wbwbbbwwwwbbbwwwww....................|f2", "b:...ww.w...bwww....bbwwbb..bbbwb...wwwwb....wbb.b....b...........|f1", "w:..................wwwb....wwbbb..wwbbwb.wwwwbw...www.b..wb.w..b.|f8", "b:............w......ww...wwwww.w.bwwwbw..bwwwww...wbbww....wb....|d2", "w:.........bbw......bwwww....bbbb..bwbbb...bbbbb....wb......w.....|e7", "b:...w......ww.w.wbwwwwwwwbwwwwwwwbwbwbbw.bbwwbww.b.bwwb...bbbbbb.|a2", "b:...........b.w.....wwww....wwwb....wwwb...wwbw....wwbw...w..b...|c8", "b:...........bw....bbwww...wwbwb..wwwwwww.wwwwww...ww.......w.....|f7", "b:.bbbbb..bwwwbb.wbwwbbbbwbwbwwwwwbwwww...bw.......www............|a7", "w:.........b.......bbwwww.wbwbbwb..bbbbb..wbbb.bb...wb............|e6", "w:................bww..w..bwbbw...bwwwbb...wwbb...w.b.bw...bbb..w.|e8", "w:.wwww...b.wwbb...bwbwb.bwwwbwwbwbbbbwbw...wwbb.....bbb....bb....|a3", "w:..b.bbb....bwb.....wwwb...bbbb.....bbbb.....ww.....w.ww........w|d1", "b:bbbbbb....bbbb..wwbwwbw..wwwwbww.wwbwwww..wwbwww...www....wwww..|g7", "w:..................bwwww...bbwww..bbwbww...bbbbbb..b.wwb....w....|b4", "b:...........w....b..ww....b.www...wwwww...wwwbbb..ww.bb.....wbb..|c4", "w:..........b.......wbw....wwwbb..wwwwbb..wb.bb...wbbb............|c6"];
-const PUZZLE_EPOCH = '2026-12-18';   // puzzle #1
+// Blackout: 36 squares each (b black, w white, . empty). Made and fully searched by makeblackout.js: every one takes exactly 5 moves, easy on a Monday, hard by Sunday.
+const PUZZLES = ["bwww..ww..ww.bww.wwwbwbww.ww.wbb.bw.", "bww..bwwwbww...www.bww.w.bwbww.wwb..", "bww.bbw.w..bwwwwwwwwbw.wwb.wb...wwwb", "bwwww..wwwbw.wwb...w.bbwbww.bwb.wwwb", ".www..wwb.wbb.w.ww.bwwwwbw.ww..wwwb.", ".bww.bw.wwwwwwwwwwbwwb.wbww..w.bwww.", "bww.....w.wwbwbwbw.wbww.wwb.wwb.wwwb", "bwww.bbwwwbw...ww.wwbw.wwb.bwwbww..b", "...wwbw.b.wwwww.wwbbwwb.ww.wbw.wwwwb", "b.wwwbwbwww.www.wbwb.wwwwwbw.w..www.", ".wb.b.wwwww.wwbwbbbbw..w.w.wwwbbwww.", ".wwwbbww.w.bwbw.wbw.w.w.w.wwwbb..w.b", ".wwwwb.wwww.bw..w.wbwwbb.wbwbb.wwwwb", "..wwwb.b.www.ww.bww.wwwwwwbbw.bww.bb", "bb..bbbbw..wwwwwwwwwwbwwww..w..bw.wb", "b.wwwbwww.ww..b.wwbbwwb..wbwwwbwww.b", "bwww.bwwwwbwwwwwww..b..wbwwwb..bw.wb", "bw.wwbwwwwww.w.w.w.wbwbwbb.bwwb..bw.", "bwww.b.bwwwwbww.www.www.wwbwww.ww.wb", "bwww.b.b.w.wbbwwwwwwwbw.wwb.bw..bww.", ".wwb.bwwbw.wbwwwww.wb.bwwb.ww.b.wwwb", ".wbw..wb.wbbbww.bw.wwwbw.ww.wwbww...", ".bww...wwbw.w.w.wbwb.w.wwbbwww.wwb..", "..b...bbwwwwwwwwwwwww.www.bw.b..wwb.", "b.w..bwwwbwwwbwwwwwwb..w.wwb.wbwwww.", "bwww.b.wwb.bb..wwbwwwbw.wwwwwb.ww.wb", ".wwb...b.bbbb.w.www.wwwwwwwbw..wwwwb", ".b.bw.wwbbwwwbwbwwww..wwwwwwwwb..bw.", "....wb.wwwbbwbwwwbwwwww.ww.wwbb.bww.", ".w.ww.wwwww.w.wwwwwbb..wwww..wbbb.bb", ".wwb.bwbwwwbwb..w.wb.wwwwb.wbw.www.b", "..www.bwwbwwwwbw.wwwbbbww.b.bw..wwwb", ".ww.wbwww.wwwwwwb.www.w.bw.bbb.wwwwb", "bwwww.wwwb.w.wwwbww...wwbwwbw.bbw.wb", "bw.wwbwwbwwb.b..w..wwww.bwwwww.wwb.b", ".wwwwbwww.bwbw.wwww.w.bwwbwbb...wwwb", ".b...bww.wwwww.wwwbw.wb..bwwbw..wwwb", ".ww.wbwb.wwbwwwwb.wbw.w.w.wbwwb.wwwb", "b.bww.bwwww..bbwww.wwbwb.wwww..wwwwb", "bww....wbbwwwbwwbwwwwwbwbw.bww..wbw.", ".wwwwbbb..ww.wwwwwbbwwbw.wb.w.bw.wwb", ".wwb...wbw.wwbww.wwbwwwwwbwwwbbb.b..", "bwwww..ww.wwbwww.wwwww..w..wwb.wwb.b", "b.bww.wb..w.ww..wbwwwwbbw.bwb..wwww.", "bwwww.ww.w.www.wwb.wbww..w.wwb.b.ww.", "bw.ww..wwwww.bwbbbbw.w..w.wbw..wwb..", ".wwww.wwbwbwb.b.wb.bwww...wwwb.wwwwb", "..www.w..bbww.wwwwwwwbbwwwbwbwbww..b", "bwwww..wwwwwwwb..wwbw.wwwbw.wwb..ww.", "..www.bwwb.wbwwwbwbwbwww.bwbw.....w.", ".wwwwbw..ww.wbwwwbw.www.wwbwww.w...b", "bw.wb..wwww..bwww..bwwbwbw...w.bwww.", ".ww.wbb.w.wwwbwwbwwbwww.ww.bbb.wwwb.", ".bww.b.bwwwwbbwwwwwwwbwwww.ww...ww..", "bw..bbwwwwb.wwbwwww..wbwwbwwww.ww.wb", "bw.wwb.w.wwbwww.b.w..ww.wwwwwbb.bw..", "..wwb.bbw.wbww.b.w.wwwwwbwbwwwbw.ww.", ".wb..bwwwwwbwwbww.wwbww.bbwwwb.b..w.", "bwww....wbbwbwww.w.bbwwwwww.wwbwwww.", "bbwww.wbww.wwbbwwww.b.ww.wwwb..bw.wb", ".www..wbbbwbwwwbw.w.wwwwwbw.bb.wwwb.", ".wwwwbwbw.w.wwbb.b.wbwwwwwwbbwbww...", ".bwww..bwbwwwww.b.ww.ww.wwwwbbbw.wwb", "bw.wwb.wwww.wwbw..bbww.wwwwwbw.wwbbb", "..bww..wwbbw.bw.wwwwwwbwb..bw...wwwb", "bw.b...bwwbbw.w.wwww.ww.wbwww.b..wwb", ".bwww.ww.bwwww.wwwwbw.wwwwb..wbwww.b", ".wwwb.w.ww..bwwww.bwwbw.bb.bww....wb", "bwwww.ww.ww..wb.bw.wwwwwbwbwbb.wwwb.", "..www.bwb.wwbwb.wwb.wwwwbwwb.bbwww..", ".wb..bwwwwwwb.wbww....wwbwbbwwbww.w.", "bww...www.www.wwbwww.wwwwww.ww.wb.bb", "bww...bww.ww.ww.bw..bwwbbwwwbwbwwww.", ".wwwbbbw.bww..bwbwbw..wwwwwwww.wbw..", "..wbw.wwbwwwww...wwbbwwww.wwbbbww...", "bbbbbbwwww.wwwb.www.w..www.bbw.www..", ".wb..bw.bwbbbw.ww..wwww.wwbww.bwwww.", ".w..bbwwww.ww.bbwwb.www..wwbbbbwwww.", ".ww.wbwb.ww.ww.b.bbw.www.bww....wwwb", "bwww..wwwbbbw.wwww.w..bw.wbbwwbww.w.", "bw.b...w.wbwbwbw.wwwwwbwwbwwbw.ww..b", ".wwwbb.wb.wwbbbwww.www..wwbwwwbww..b", "bwwww.w..w.b.w.bbwwwwbwwwwwbw.bb.wwb", ".wwww.w.bbwwbw.wbwww.bbbwwbww..ww.wb", ".wwwwb.b.ww.w.wwwwwwwwwwww...wbbbbbb", ".b.wwbbwwww..w.bw.www.wwwwww.wb...bb", ".w.bb.www.wbw..wwww.bwbwwwbwb..wwwwb", "..wb.bb.wwwbbbwwww.bwwww.www.w.bbww.", "b..wb.bwwwbb.bwwwwww.ww.www.bwb.bww.", ".wwwb.b.wbwww..w.wwbbwwbw.bww..wwwwb", ".bbbb..bw..wbbwbww.w.wwwwww.ww.wwwwb", ".wwwwbb.wwwbbwwb.wb.www.bw..wbbwww..", "b.wwwbbwwwwwbwww..b.b..w.wwwwwbwwww.", "bwww.b..wbbwbbw..www.wbww.ww...bww..", ".b.bw.wwwbwwwwwwww.bww.w.w..bw.wwwwb", ".wwb..w.wwwbwwbwbw.www.w..wbwwbbbbw.", ".bwww.wwwwwbw.w.wwbbwwww.wwbww..bww.", "bwwww.ww..bww.wb.wwbwbww.bwbw..wwb..", "b.bww.wbbwwbwwww..wwwwww.ww.wb.bww.b", "b.www.www.bww...bw.bwwbwwbwbww.wwwbb", "bw..bbwwwwwb..bwwwww.w.www.ww.bwwww.", "bw..b.w.wwwwwwwbbwww.wbwwwb.bw..wwwb", ".wwwwb.wbw.wbbwwww.bww.w.wwb.wbb.bw.", "b.wbb.wwwbw.www.bw.ww.wwbwwwww.bwww.", ".wwww.w.b.w.wbwww.wwwbwwwwbwbwbb.wwb", "bbb...w.wwww.wwwwwwwbwbwww..bwbb.bw.", "bwwww..www..ww.wwwww..bww.b..wbww.bb", ".wwww.w.www.www.wwwww.wwbwwbwbbb..wb", ".wwww.wbbbwwwbwwb.wbwww.wwbwwbb..ww.", "b.wwwbbb...wbwbwwwbw.wwwb.wwww..wwb.", "bwww.b.w.w.wwwwbwww.wwwwwbw.bwbbbb..", "...wwbwwww.ww..wwwbbwbwwwwbww..wwwwb", ".ww.wbwwwbbwbwwwbwwwww.ww.wwww..b.b.", ".wwwwbbbwwwwwww..wwb.bww.bbw...b.wwb", ".wwb.b..wwbwwww.wwww.ww.bwwbbwbwww.b", "bwww..ww.bbb.wwwwb.b..wwbwwwbwbwwww.", "bwww..wbww..wb.wwwwbbwbw.ww.ww.bbww.", ".bwww.www.bww.bw.www.wwwbwwbww.bw.wb", ".wwww.wbw..wwbw.wwwwwbw.www..bb.bbbb", ".wwwwbbbw.wwbww..w.bww.wbbwwbwb.ww..", "bwwww.www...wbw..b.bwb.b.ww.wb.wwwwb", ".w.ww.wwwww.bwwwwbww.wwbww.wbb.b.bbb", "b..wwbwbwbw.wbwbww.www.wwb.wbwbwwww.", ".wwwwbwbwbbwbw.www.ww.bwbbww.w..wwb.", "bwww.bwwbwbw.ww.bww.wwwwwww.bwbww...", "bwwww..w..bwww.wbwwbwbbwwwww.wbw.b..", "..wwwbw.wbw.w.w.wbwwbw..wwbwbbb.wwwb", ".bww.b.w.wwwwwww.ww.wbwwwbw.wwbww...", "b.bww.www...wwwbw..b.wwwwwww.wbbww.b", "bwwww.wb..bww.bw.w..ww.w.wwbbw..wwwb", "bbww.bwwwwwwwwbwww.w.w.w..bwwwbbb...", "bw.....wbwwbbbwwwwwb.wbwwww.w..wwwwb", "..bww.wbwwwwwwwwwwwb.b..b.wwb..bww..", "b.wwb.wwww....wbbww.wwwwbwwb.w.bw.wb", ".wwww.ww.w..bbbbwb.wwww.wwbbwwb..wwb", ".wbw..wwwwb.bww..b.www.wbwbbwwb..ww.", ".wwb....wwbb.wb.wwwbbwwwbwww.wbwwww.", ".ww...bwwbbwbwbwwwbwbw.w.wbwww..wwwb", "..bww.wbwbw.wwwwbbbw.bww.wbw.wbwwww.", ".bwww..wwww.bww.bw.bwwbbbww.w.bbwww.", ".bb.wb.wwbwwwww.b.w.w.bwwwwwbwb.wwwb", ".b.ww.bwwwwwwwwwbwww.b.wwwwwww..bww.", "...wbbbww.bww.www.ww.bwbww.www.wwww.", "bwwww.wbwwww..w.wbwbbwbww..b.wbwwww.", ".bww.bbwwwwwbwwwwwb.bw.wbww.wwbww.w.", "bbbw..wwwwwwww..wwwwbwbw.ww.ww.b.wwb", "bwwww.ww..bwwwwwbbwwbww.w.w.w..ww.wb", "b.wwwbwwbww.wbwwb.w.w.bb..w..wbwwww.", ".wwwwbwb..bwwww.ww.bwwbwwwbwbw.wwb..", "bbwww.www....b..ww.wwbwwbbw.ww.bw..b", ".wwb.bwbwbwwbw.wbw.www.w.w.bww.wwww.", ".wwwwb.bwbw..bwbwwwwwbbwww..wwbwww.b", "..b.b.bwwwbwwwbwwwww.ww.wb.wwb....b.", "bbb..bw..wwww.wbbwwwww.....wb.bwwww.", "b.wwwbwwbwbbww.wwwwwwwb...wwww...wwb", "bww.bbwwwwb.wwwwbw..b.wwbww.wb..wwwb", ".wwww..bw.wwbw.w.w.wbbwwww.wwwbww.bb", "b..wwbwbwwwww.w..wwwbww...b.b..wwwwb", ".wwbbbw.wwwwwb.ww.ww.bbw.wwb.w..wwwb", "bww.w.wwbwwwwwwwwww.w.wbwbbwwb..b..b", "b....bw.wwbwww.www.bwwww.ww.w.bbb.b.", ".wwww.wwwwwbww..b.wwwbbwbbwb.bbwww..", "..bww.wwbbwwwbw.b.ww.wwwwwbwwwb.www.", "bwww.bw.ww.wwb.wwwwwww..wbbww...wwwb", ".www.bwwbbwww.w.wwbwwwbw.bwwwwbw..b.", "bb.wwb.www.wbwbbww.bwww..b.www.wwwb.", ".wwb..bwwbww.wwwbw..bwbw.wwbww.bwww.", "bwwww..wwbww.wb.wwwbwbwwbww.bb..www.", "bbw.w.wbwwwwww.www.ww.ww..wwbbbbwww.", ".wwwbb.ww.bwbwwbww.ww.w.bbwww..bwww.", ".wwwb.w.wwbwbw.wwwwbww.bwbwbw..wwww.", "bww...wwwbbbw.bwwwwww..wwwbwb..wwwwb", "b.bww.w..b.wwwwbbw.wbwww..b.w..wwwwb", "b.wwwbww.wwwwwb.www.w.bwwbwbbw.wwb..", "bw.wwbwbw.w.wwwwwbw..wwwwwwwbw.wb.b.", "..wwb..b.wwbbww.bww..wwwwbwwbw.wbww.", ".wwwwbwbbw.w..www.w..bwwwbwwbw.wwwwb", ".wwwwbwww.w.bbwwww.w..bwbww..w.wwwwb", ".bwww...wbwbwwbwbbwbw.b.ww..wwbwwww.", "..bw..wwb.w.wwbbbwwbwwwwwww.bwbwww.b", "b.b.bbwwwwww..ww...wwwwbbw.b.wbwwww.", "b.wwwbwwwb.w..ww.w.wbwwwbww....wwbbb", "bwwww.ww.b..ww.bww.bwwbw.bwbww.wwwwb", "bwwww.w..bb.wwwb.bw.wwwwwbb.w..wwww.", "bw.b..ww.wbww.wwbwwwwbwww.w..w.bw..b", ".wwwwbwwbww.w.wbbww.bwb..wwbww..wwwb", ".www..wwbwb.wbww.wwbwwbwwwww.b.bw...", "bw.wwbbww.w..wwwwwbwww.wwb..wb.wb.b.", ".bww..bbw.bwwwwbww.ww.ww.bwwwwbbbww.", "bww..b..bbbwww.wwwwbww.wbwww.w.b.ww.", "bwww...w.b.w.wwbwwwbbwbww.wwwbb.ww.b", "b.bww.wwwbw.wwwww..b.ww..w.bwb.wwww.", ".ww.wbww.wwbbbw.ww.wwwb.bbwwww.bw.wb", ".wwbbbwww.www..bw.ww.wwwwwbwbb.b..wb", "..b.wbb.wwwwwbwwbwwbww.w.w..b.bwwww.", "bwwww.wbwbbwwwww.ww...wwwbwbb....wwb", "...ww.bwwww..bwwwbwwwwwbbwwww.bb.wbb", ".b..wb.w.wwbww.wbbww.w..wwbwwwb.bww.", "..b...wbwbwbwwbwwww.w.bwwww.w.b..wwb", ".bwww..bw.bwwwwwbwbww.ww.ww.w.bw.wwb", "bww.wbbwwwwwwwww...wbwbw.ww..bbw.wwb", "...wwbbww.b.ww.bwbwbw.wwwbw.ww.wwww.", ".bbbbb...wb.wwww.www..wwwwbwwwbww.wb", ".bwww.w.wwbwww.wb.wbww.wbbwbww...wwb", "b.bw.bw..w.wwwwwbwwwbwwwwwwww....bbb", "bwwww..w.....bbwwwwwwwwbw.ww.bb..b.b", "..www.bww.bw.wwbww.bwbwwbwwwwwb.bw.b", "..wwwbbwb..bww....wwwwwb.ww.w..wwbbb", ".b.wwbbbwww.wwwwwbww..wbwbww.b.www.b", "bw.ww..bwww.bwwwwbw.wwwb.wwww.bwwww.", "bww.b..bw.www.bwwwwwww.ww.bwwbbw.wwb", "bww..b.ww.wwwwww.wwwbw.wwwbwbwbw.ww.", ".wwb.bwwbwww.w.w.wb..w.wbwbbwwbwwww.", "b.wwwbw.b.bwww..wwww.wb.wb..b..wwwwb", "bw.wwb.w.bw.bbw.wbwww.wwwb.wbw.wwww.", "bb.bbbbww.wwwwwb.wwww.wwwb.www.www..", "bww.wbbwwb.wb.wwbw.wwb.w.wwww..wwwwb", "..bww.wb.bwwwwb.b.wwbbwww.ww.wbwwww.", "bw.wb.wwwwb..ww..w.wwbwwbwwwbwbb..wb", ".wwb....w.bb.bw.wwwwwwwwww.wb.bw.wb.", ".bw.wbbbb..www.wbwww.w.wwwwwb..wwwbb", "bwwww.bw.ww.www.w..wwwbb.wbbbb.wwwwb", ".ww.w.wwwbwwwwwwbw..wbbwbwwww..b.bb.", "bb..wbwwb.www.wwwwwwwb.w.wbwb..bww..", "bww..bwb.bbwww.w...wwwwwww..bwbww.wb", "bww.wbwwwbw..ww.bww...bwwwwwbwb.wwwb", "bwwww..w.wwb.wwwwbwbw.wbbww.w..bw.wb", ".wwwwbww.bbww...b.wwbwwwww.wwwbww.wb", "b.wb..wwbw.w.wbwwww.wbwwwwbwwwb.b.wb", "bwww.bw.wwww.bw.b.ww.wwwwbwwwwbw.b.b", ".wwww.bbbbwwwwww.wwb..wwwbbbww...wwb", ".w.wwbwwww.ww..bw.wwwbb.wwbwwbbwww.b", "bwwww.wbwwb.www.w..www.wwbwwbwbb..wb", "bwwww.wwbw....wbbbw.www.wwb.wwbww..b", ".www.bw.wwwwwwwbbwwwb..wwwww.wbbbb..", "bwwww.wwbw.wwbwbww.b.wbwww.bww.wwb..", "b.bww.www.ww..wwbw.b.wwwbbwww..bbw..", ".wwww.wb.wwwbbww.wbwbbww.wb.w.bwwww.", ".ww...bwwww..wbw..bbbwbwwwwwww.ww.wb", "bbww..wwwwbwww..bwwwwwbb..wbw.bwwww.", ".www.bwbbwwwwwwbwwbbw.w..ww.w.bw.wwb", ".wbw..wb.bwwwbbwwww.w.www.bw.wbwww.b", "bwwww.bbw.bw.ww..wbwwbbwwwb..w.wwww.", "b.wwwbw.wbbwww.wwwwwb.w..wwbwb..bww.", "bwww.bwwwb.wwww.bw.ww.wwwwbbbwbww...", "bbb.bbww.ww.wwwwww.wwwww..wwwwbbbb..", "...wb.wbwbwbw.wbwwwbw.wwwwwwwwb.wb..", "b.bww.ww.ww.wbwwwbwbwb.bw.www..wbww.", "b.wwwbwbww.wwb..w.wbbbwwwwb.ww.bwww.", ".bwww..b.bw.wwwww.wbwwbwwbbwww.wwwb.", "..www.bwbbwbwwwwb.wbwwwbwwbww...bww.", ".b..wbww.wwwwwbww.bb.www.bwwbw.wwwwb", "bwwww..wwbw.bbbww...w.b..wwwww..wwwb", ".b.ww.bww.wwwbwbwwwbwbww.bw..w.wwb.b", "bb.wwbwwwwwwww.b..wwwwbw..w.ww.bw.wb", "b.bww.wwb.wbwbwbww.ww..wwwbbwwbw.ww.", ".www.bwbbbwwww.bw.wwwwwwwwwwbbb..wb.", ".wwwb.w.bwwbwwb..wwwbwwwwwwbbwbww...", "...b.bw.wwwwwwwbwwwwbwb.wwwbwwbw..bb", ".ww.bbw.bbwww.wwwwbwwb.w.wbww.bwww..", ".bwww.bw...bwwbwbbwwww.bwwwww..wb.wb", ".b.wwb.bw.wbwww.wbww.wb.ww.wwb.wwwwb", "b..wwbw.wbwbwwww..wwww.bw.wbwb..wwwb", ".www..w.bbwbwb.wwbwww.bb..wwwb.wwwwb", ".wwwwb.wbw.w.bwwb.bwwww.b.wbw..bwww.", ".wwb...wwwb.bwwwww.ww.bwbbww.w.wwbbb", "bw.wwb.bwww..bwwbwww.wwwww.bwbbww...", "bbww..b..www..wwwbwwbwwwwwwbw.b.wwbb", ".bw.wbbwwww.wwwb..ww.wwbw.www...bww.", "bwwww.w.b.w.wbww..w.wwwwwwbwbw.w.wbb", "b.wbb.www...wwbwww..wwbw.wbwwbbww.wb", ".bww..bw.wwwww.www.wwwbw.bbw.w...wwb", ".wwwb.wbbww.wwwwbbww..b.wwwbww.wwb.b", "bwwww.b..bb..wwwwwbbbbwwww.b.w.wwww.", ".b.b..ww.ww.wwbwwwww.wwbww...bbwww..", ".wwb.bww.wwwww..bwwwbbbwwwwww..ww.wb", ".bww.bwww..wwbbwbww....wwbbwwwbwww..", "bwwww.wwbbbwwwww.w.wwwbw.w.w.w.w.wwb", "bw.wb.bbbb...ww.ww.bwwwwwwww.wbww.wb", "..wwwbwb.wb.wwww.wwb.wwwbwwbwb..wwwb", "b.wwwbww.b..w.ww.wwbwbwww.bbww...bw.", ".wwwwbww.ww..b.wwbbww.w..wwwwbbw.wbb", ".bwww.bww.ww.bw.wwwww.bwbbwbb..bwww.", "..b...wwbb.wwbw.www.wwwwbw.www.bw.wb", ".wwwwb..bwbw..wbbww.www.wbwbwwbww.wb", "bww.wbwwwwbwww.ww.ww..bw.bb.wb..bw..", "bww.b.w.wwb.ww.wwwwwbbbbwwwwww.b..w.", "....wb..w.w.wwwwwbbwbwbwwwbw.w.wwww.", "bwwww...bwww.wbbwwbwww...wbwww.b.bw.", ".w.b..ww.bwwww..wwwwbwwwwwbwbwb.wwwb", "...wb.bwwwwwb.bwwwbbw.wbww..ww.wwbw.", "b.bb.bwww..wwwwwbwwbwbww.ww.w..wwwwb", ".wwwb.wbwwwwbww.bw.bw.bw.wwwwb.wwwb.", "b.bww.wwbwww..b.wwwwwb.wbwbb.wbwww..", "bwww..ww.bbb.wwwwww.wwbwbww.bwbwww..", "bbw...w.w.bwwwb.bw.bwwww.wwwwwbw.ww.", ".wwwwb..www..wb.wbbbwwwbb.wwwbb.www.", "..wwb.w.wwwbwww.bwwwbb.wbwwb.w..www.", ".wwwwb.wwbwbbw.ww.ww.ww.wwbwwb.b.bb.", ".ww.wbwwwbwwwww....wwbw.bb.wwb..bbw.", ".bwww..bwwww.wwbww.ww.b..wwwwb.b..b.", ".bww...www.bwbbbwwwwww.www.ww..wwbbb", ".wwwwbww.ww.wwbwwbwb..b..ww.bb.bw...", "bww.wb.bwbww.w..wwwwbwwwwbwwb.b.bww.", "bwwww.wb.bwbw.bwww.bw.w..ww.wbbwwww.", "...bbb.wwbwwbb.wwwwwww.w.wbwwwbb.ww.", ".wwwwbb...w.wwwwwwwwwbww.bw.wwbb.bbb", ".wwww.ww.bbwwwww.wwbw.bww.www.bw.wbb", "..wwwbw.wbw.wb.ww.wwwwwwwwwwbwb.wwwb", "...ww.bwwwwwwwwwww..b.b.wwwbwwbb.bbb", ".wwww.wwb.wwww.bwww.ww.wwww.b.b.wwwb", ".wwb..wwwwwwbwb.ww.ww.bwwwww.wbw.bbb", "bww...wwbbbww.wwww.ww..wwbwwwwbbw.bb", "bbbbb.wwbwwb.b.wwwwwwwwwbwww.w.ww...", "b.wwwbw.b.wbwbwwwwwwbwb.wb.ww..wbww.", "b.bb.bw.w..wwwwwwwww.bww.ww.w.bw.wb.", "..bbbbwwww.wwbw.bw.www.wwb.bwwb.www.", "bbb...wwwwwwww..ww.w..bw..wbwwbww.bb", ".wwwwb..wwww.ww.wwbbw.ww.wwbbwbwwww.", ".wwww.w.wbwwwwww.wwbwwbbwwwbw..wb.b.", "bwww...wbwwww.wwbwwwwwwwbbwwwb..b..b", "bw.b..wwwwbw.bw.wwwbwbw.wbw.wwb..wwb", "bwww.bwbwbww.ww.wwww.ww.www.wwb..wwb", "bwww..wwwwww.ww..wbwwwbb.wwb..bbbww.", ".www.bw.w.bww.wbwwwbbwb.www.bwb.wwwb", "bwwww.w..wbwwwwwbw.wb.wbwwwww.bwwww.", "bwwww...wwwwb.b..bwbwb..wwbww..bww..", ".wwwwbwbwwb.wbw....bwwwwwwwwwwbbw.bb", ".www....bbwb.w..ww.wwwww.wwwwwbb.bb.", "bb.bw..wwbwwbwwwbwww..wbwww.w..www..", "....b.w...wbww.ww.wwbw.wwwbwwwbww..b", ".wwwwb..bw.bwwbw..wbww..b..wwb..www.", ".wwwwbw...wbw.bwbwwwwb.wwbbw.w.wwbw.", ".wwwwbww....wbbwbw.wwwwwwww.wwbbbb.b", "..b.b.wwwbwwww.wb.wwbwwwbwwwbw..wwbb", "bw.w...w.wbbwbwb..wwwwbbwwwwwwbw.bw.", ".wbww.ww.bwwww.bwbb.wb...wwwwbbw.wwb", "bwwww.wb.w..wwbw.w.bwwww.wwwwbbbb..b", "bww..bwwwbww.wwbw.bwwww.b..wbb..wwwb", "bww.wbwwwbwwwwww...wb.wwbwwbww.bbww.", "...wwbbw.ww.b.bw.wbwwwwwbbwwww..wwwb", ".wwwbbww.www.www.wwbb.wwww.bww.wb.b.", ".bww.b.wbwwwwwwbbwwwbww...b.ww.wwwbb", ".b.wbbbwbwbwwb..wwwwbww.w.www..bwww.", ".wwwwbwwwbwwwwbw.w.ww....wwbww.b.wwb", "b.b..bwwwwwwwbwbwwww.wwww.bwww.ww...", "bw.wwbbwbww.bb.b..bwwww..wwww.bwwww.", "bb.bbbww..w.wwb.wwwwbw.w.wwwwwbw.wwb", "bww..bb.b.bw..wwwwwwbwb.wwwwww.wwb.b", "bww..bwwbbwwwwbb..w.wwww.ww.wwbww.wb", ".wwwwbwwbw.wwbww.wwbb.w..bwww.bwwww.", ".b.bw..wbwwww..wwwwwwww.www.w.bw.bbb", "bw...bwwbwbbwbwbwwwww..w.bww..bwwww.", "bwwww.b..ww.bww.wwbbbbwwwb..ww.wwwwb", "bwww.bw.wwwbwwwbwwww.w.wwwwbw....bbb", ".wwbw..wbbwwbw.wbwwwwbwww..bwb.www.b", ".wwwwbwbb.wwwww.bwwb.ww.wwwbw.b..wwb", "..wwwbbw.ww.wwwwww..wbwbwwwwb.bb.wwb", "bww....wbb.w.wbwwwbww.wb.wwbw.bwww..", ".bb...wwwwbbww.bwwwww.w.bww.w.bwwww.", ".wwwwbw.wbwwwbwww..bwbb..w..bb.wwwwb", "bwwww..wwbwwbwbbbw.wwwww.wbww..b.bw.", ".bww..bwww..wb.wwbwww.ww.w.bww..www.", ".bw.wbbbbwbww..www.b.wwwww.w...wwwwb"];
+const PUZZLE_EPOCH = '2026-12-18';   // puzzle #1 (a Friday)
+const PZ_N = 6, PZ_MOVES = 5;
 function puzzleNumber(day = todayKey()) { return Math.max(1, dayDiff(PUZZLE_EPOCH, day) + 1); }
-// ---- Daily puzzle: one jumping shot a day, the same for everyone ----
-// ---- Daily puzzle: one corner trap a day, the same for everyone ----
-function puzzleFor(no) {
-  const p = PUZZLES[(no - 1) % PUZZLES.length].split('|');
-  return { code: `${p[0]}:0:1`, key: p[1] };
+// ---- Daily puzzle: Blackout. White never moves; turn every disc black with five of yours. The same board for everyone. ----
+function puzzleFor(no) { return [...PUZZLES[(no - 1) % PUZZLES.length]]; }
+function pzFlips(b, i) {   // the white discs a black one here would trap
+  const out = [], r = Math.floor(i / PZ_N), c = i % PZ_N;
+  if (b[i] !== '.') return out;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const line = []; let y = r + dr, x = c + dc;
+    while (y >= 0 && x >= 0 && y < PZ_N && x < PZ_N && b[y * PZ_N + x] === 'w') { line.push(y * PZ_N + x); y += dr; x += dc; }
+    if (line.length && y >= 0 && x >= 0 && y < PZ_N && x < PZ_N && b[y * PZ_N + x] === 'b') out.push(...line);
+  }
+  return out;
+}
+function pzAfter(b, i, f = pzFlips(b, i)) { const n = b.slice(); n[i] = 'b'; for (const q of f) n[q] = 'b'; return n; }
+function pzLegal(b) { const out = []; for (let i = 0; i < b.length; i++) if (pzFlips(b, i).length) out.push(i); return out; }
+function pzSolve(b, left) {   // a way to finish from here, or null
+  if (!b.includes('w')) return [];
+  if (!left) return null;
+  for (const i of pzLegal(b)) { const rest = pzSolve(pzAfter(b, i), left - 1); if (rest) return [i, ...rest]; }
+  return null;
 }
 function puzzleSolvedToday() { return !!STATS.puzzle.done[puzzleNumber()]; }
 function refreshStatsBadges() {
@@ -8456,158 +8477,147 @@ function refreshStatsBadges() {
   document.getElementById('menu-puzzle')?.classList.toggle('new-dot', fresh);
 }
 let pz = null;
-const PUZZLE_ASK = 'Find the move that wins a corner, whatever they do next.';
+const PUZZLE_ASK = 'Trap white discs in a line to turn them.';
 function openPuzzle() {
-  const no = puzzleNumber(), P = puzzleFor(no), st0 = codeToState(P.code);
-  if (!st0) return;
-  const side = st0.turn;
-  const body = openSheet('puzzle-sheet', `Daily puzzle #${no}`, `${formatSideName(side)} to move · win a corner in two`);
-  pz = { alive: true, no, key: P.key, side, state: st0, start: st0, phase: 0, tries: 0, last: null, hint: false, solved: !!STATS.puzzle.done[no] };
+  const no = puzzleNumber(), start = puzzleFor(no);
+  const body = openSheet('puzzle-sheet', `Blackout #${no}`, 'Daily puzzle');
+  pz = { alive: true, no, start, b: start, past: [], misses: 0, last: null, hint: false, hintSq: null, solved: !!STATS.puzzle.done[no] };
   track('puzzle_open', { puzzle_no: no, already_solved: pz.solved ? 1 : 0 });
 
-  const boardEl = el('div', 'pz-board'); boardEl.setAttribute('role', 'grid'); boardEl.setAttribute('aria-label', 'Puzzle board');
-  const status = el('div', 'pz-status'), meta = el('div', 'pz-meta'), acts = el('div', 'sheet-actions');
+  const tray = el('div', 'pz-tray'), boardEl = el('div', 'pz-board'); boardEl.setAttribute('role', 'grid'); boardEl.setAttribute('aria-label', 'Puzzle board');
+  const status = el('div', 'pz-status'), meta = el('div', 'pz-meta'), acts = el('div', 'sheet-actions pz-acts');
   status.setAttribute('role', 'status');
-  const hintBtn = el('button', 'sheet-btn', 'Hint'), resetBtn = el('button', 'sheet-btn', 'Start over'), shareBtn = el('button', 'sheet-btn primary', 'Share');
-  acts.append(hintBtn, resetBtn, shareBtn);
-  body.append(boardEl, status, meta, acts);
-  Object.assign(pz, { boardEl, status, meta, shareBtn, hintBtn });
-  const opening = () => say(pz.solved ? 'Already solved. Play it again?' : PUZZLE_ASK, '');
+  const undoBtn = el('button', 'sheet-btn', 'Undo'), resetBtn = el('button', 'sheet-btn', 'Start over'), hintBtn = el('button', 'sheet-btn', 'Hint'), shareBtn = el('button', 'sheet-btn primary', 'Share');
+  acts.append(undoBtn, resetBtn, hintBtn, shareBtn);
+  body.append(el('div', 'pz-goal', `Turn every disc black in ${PZ_MOVES} moves.`), tray, boardEl, status, meta, acts);
+  Object.assign(pz, { tray, boardEl, status, meta, shareBtn, hintBtn, undoBtn, resetBtn });
 
-  hintBtn.addEventListener('click', () => {
-    if (pz.solvedNow || pz.busy) return;
-    pz.hint = true;
-    const legal = generateLegalMoves(pz.state), k = decodeSquare(pz.key);
-    // the first hint is the quarter of the board to look at; a second one gives the square
-    if (pz.phase === 1) { pz.hintSq = legal.filter(isCorner).map(moveName); say('Take the corner.', ''); }
-    else if (!pz.hinted) { pz.hinted = true; pz.hintSq = legal.filter(m => (m.toR > 3) === (k.r > 3) && (m.toC > 3) === (k.c > 3)).map(moveName); say('It\'s one of these.', ''); }
-    else { pz.hintSq = [pz.key]; say('That one.', ''); }
-    track('puzzle_hint', { puzzle_no: no, step: pz.phase });
-    drawPuzzle();
+  undoBtn.addEventListener('click', () => {
+    if (pz.busy || pz.solvedNow || !pz.past.length) return;
+    const p = pz.past.pop(); Object.assign(pz, { b: p.b, last: p.last, hintSq: null });
+    pzTell(); drawPuzzle();
   });
   resetBtn.addEventListener('click', () => {
     if (pz.busy) return;
     pz.boardEl.classList.remove('solved');
-    Object.assign(pz, { state: pz.start, phase: 0, last: null, hintSq: null, solvedNow: false });
-    opening(); drawPuzzle();
+    Object.assign(pz, { b: pz.start, past: [], last: null, hintSq: null, solvedNow: false });
+    pzTell(); drawPuzzle();
+  });
+  hintBtn.addEventListener('click', () => {
+    if (pz.solvedNow || pz.busy) return;
+    pz.hint = true;
+    const way = pzSolve(pz.b, pzLeft());
+    track('puzzle_hint', { puzzle_no: no, step: pz.past.length });
+    pz.hintSq = way ? way[0] : null;
+    say(way ? 'Try that one.' : 'No way to finish from here. Undo.', way ? '' : 'bad');
+    drawPuzzle();
   });
   shareBtn.addEventListener('click', sharePuzzle);
-  opening();
-  drawPuzzle();
+  pzTell(); drawPuzzle();
 }
+const pzLeft = () => PZ_MOVES - pz.past.length;
+const pzWhites = () => pz.b.filter(x => x === 'w').length;
+const pzStuck = () => !pz.solvedNow && pzWhites() > 0 && (!pzLeft() || !pzLegal(pz.b).length);
 function say(text, cls) {
   if (!pz) return;
   pz.status.textContent = text; pz.status.className = 'pz-status' + (cls ? ' ' + cls : '');
   void pz.status.offsetWidth; pz.status.classList.add('say');
 }
-// slides the piece now standing on `to` in from `from`; a captured piece shrinks away underneath
-function pzSq(name) { return pz && pz.boardEl.querySelector(`.pz-sq[data-sq="${name}"]`); }
-function pzWrong(mv) { pzSq(encodeSquare(mv.toR, mv.toC))?.classList.add('wrong'); }
+function pzTell() {   // what's true of the board now
+  const w = pzWhites();
+  if (!pz.past.length) say(pz.solved ? 'Already solved. Play it again?' : PUZZLE_ASK, '');
+  else if (pzStuck()) say(`${w} white ${w === 1 ? 'disc' : 'discs'} left. Undo or start over.`, 'bad');
+  else say(`${w} white ${w === 1 ? 'disc' : 'discs'} to go.`, '');
+}
 function nextPuzzleIn() {
   const now = new Date(), next = new Date(now); next.setHours(24, 0, 0, 0);
   const mins = Math.max(1, Math.round((next - now) / 60000));
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
 }
-const pzCell = (r, c) => pzSq(encodeSquare(r, c));
+const pzCell = (r, c) => pz && pz.boardEl.children[r * PZ_N + c];
 function drawPuzzle() {
   if (!pz || !pz.alive) return;
-  const { boardEl, state } = pz;
+  const { boardEl, b } = pz, stuck = pzStuck(), legal = pz.solvedNow || pz.busy || stuck ? [] : pzLegal(b);
   boardEl.innerHTML = '';
-  const legal = pz.solvedNow || pz.busy || state.turn !== pz.side ? [] : generateLegalMoves(state);
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    const name = encodeSquare(r, c), p = state.board[r][c], sq = el('div', 'pz-sq');
+  b.forEach((p, i) => {
+    const sq = el('div', 'pz-sq'), name = encodeSquare(Math.floor(i / PZ_N), i % PZ_N);
     sq.setAttribute('role', 'gridcell'); sq.dataset.sq = name;
-    if (p) { const img = document.createElement('img'); img.src = PIECE_SVGS[p]; img.alt = ''; img.className = p[0] === BLACK ? 'black' : 'white'; sq.appendChild(img); }
-    sq.setAttribute('aria-label', p ? `${name} ${formatSideName(p[0]).toLowerCase()}` : name);
-    if (pz.hintSq && pz.hintSq.includes(name)) sq.classList.add('hint');
-    if (pz.last && pz.last.toR === r && pz.last.toC === c) sq.classList.add('last');
-    if (legal.some(m => m.toR === r && m.toC === c)) sq.classList.add('dot');
-    sq.addEventListener('click', () => onPuzzleTap(r, c));
+    if (p !== '.') { const img = document.createElement('img'); img.src = PIECE_SVGS[p + 'd']; img.alt = ''; img.className = p === 'b' ? 'black' : 'white'; sq.appendChild(img); }
+    sq.setAttribute('aria-label', p === '.' ? name : `${name} ${p === 'b' ? 'black' : 'white'}`);
+    if (pz.hintSq === i) sq.classList.add('hint');
+    if (pz.last === i) sq.classList.add('last');
+    if (stuck && p === 'w') sq.classList.add('left');
+    if (legal.includes(i)) {
+      sq.classList.add('dot');
+      const show = (on) => { if (!pz.busy) pzFlips(pz.b, i).forEach(q => boardEl.children[q]?.classList.toggle('will', on)); };   // a mouse can look before it leaps
+      sq.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(true); });
+      sq.addEventListener('pointerleave', () => show(false));
+    }
+    sq.addEventListener('click', () => playPuzzleMove(i));
     boardEl.appendChild(sq);
-  }
+  });
+  pz.tray.textContent = '';
+  for (let k = 0; k < PZ_MOVES; k++) { const d = document.createElement('img'); d.src = PIECE_SVGS.bd; d.alt = ''; if (k >= pzLeft()) d.className = 'used'; pz.tray.appendChild(d); }
+  pz.tray.setAttribute('role', 'img'); pz.tray.setAttribute('aria-label', `${pzLeft()} of ${PZ_MOVES} moves left`);
   const P = STATS.puzzle;
   pz.meta.textContent = '';
-  pz.meta.append(el('span', null, `Tries: ${pz.tries}`), el('span', null, `Solved: ${P.solved}`), el('span', null, `Streak: ${puzzleStreakNow()}${puzzleStreakNow() ? ' 🔥' : ''}`));
+  pz.meta.append(el('span', null, `Solved: ${P.solved}`), el('span', null, `Streak: ${puzzleStreakNow()}${puzzleStreakNow() ? ' 🔥' : ''}`));
   if (pz.solved) pz.meta.append(el('span', null, `Next puzzle in ${nextPuzzleIn()}`));
   pz.shareBtn.disabled = !pz.solved; pz.shareBtn.hidden = !pz.solved;
-  pz.hintBtn.disabled = !!pz.solvedNow;
+  pz.hintBtn.hidden = pz.undoBtn.hidden = !!pz.solvedNow;
+  pz.undoBtn.disabled = pz.resetBtn.disabled = !pz.past.length;
+  pz.undoBtn.classList.toggle('primary', stuck);
 }
-function onPuzzleTap(r, c) {
-  if (!pz || pz.busy || pz.solvedNow) return;
-  const m = generateLegalMoves(pz.state).find(x => x.toR === r && x.toC === c);
-  if (m) playPuzzleMove(m);
-}
-function shakeBoard() { pz.boardEl.classList.remove('pz-shake'); void pz.boardEl.offsetWidth; pz.boardEl.classList.add('pz-shake'); }
-function puzzleReply(state) {   // their best try: whatever gives the least away
-  const top = ENGINE.scoreAll(boardToArr(state.board), signOf(state.turn), 4)[0];
-  return top ? createMove(top.m) : generateLegalMoves(state)[0];
-}
-
-async function pzPlay(mv, side) {
-  const me = pz, ok = () => pz === me && me.alive;
+async function playPuzzleMove(i) {
+  const me = pz; if (!me || me.busy || me.solvedNow || !pzLeft()) return;
+  const f = pzFlips(me.b, i); if (!f.length) return;
   me.busy = true; me.hintSq = null;
-  me.boardEl.querySelectorAll('.dot, .hint, .last').forEach(x => x.classList.remove('dot', 'hint', 'last'));
-  if (!mv.pass) await animatePlacement(pzCell, mv, side, { alive: ok, fast: true });
-  if (!ok()) return false;
-  me.state = applyMoveToState(me.state, mv); if (!mv.pass) me.last = mv;
-  drawPuzzle();
-  return true;
-}
-
-async function playPuzzleMove(mv) {
-  const me = pz, before = pz.state, nap = (ms) => new Promise(r => setTimeout(r, ms));
-  const right = me.phase === 0 ? moveName(mv) === me.key : isCorner(mv);
-  if (me.phase === 0 || !right) me.tries++;
-  track('puzzle_attempt', { puzzle_no: me.no, correct: right ? 1 : 0, step: me.phase + 1 });
-  if (!await pzPlay(mv, me.side)) return;
-
-  if (!right) {   // show the try, then put it back
-    pzWrong(mv);
-    say(me.phase === 0 ? 'Not that one. They have a way out.' : 'The corner is open. Take it.', 'bad');
-    await nap(1250); if (pz !== me || !me.alive) return;
-    me.busy = false; me.state = before; me.last = null; drawPuzzle();
+  me.boardEl.querySelectorAll('.dot, .hint, .last, .will').forEach(x => x.classList.remove('dot', 'hint', 'last', 'will'));
+  me.tray.children[pzLeft() - 1]?.classList.add('used');
+  const at = (q) => ({ r: Math.floor(q / PZ_N), c: q % PZ_N }), to = at(i);
+  await animatePlacement(pzCell, { toR: to.r, toC: to.c, flips: f.map(at) }, BLACK, { alive: () => pz === me && me.alive, fast: true });
+  if (pz !== me || !me.alive) return;
+  me.past.push({ b: me.b, last: me.last }); me.b = pzAfter(me.b, i, f); me.last = i; me.busy = false;
+  if (!pzWhites()) {
+    me.solvedNow = true; track('puzzle_attempt', { puzzle_no: me.no, correct: 1 });
+    puzzleSolved(); me.boardEl.classList.add('solved');
+    if (!motionReduced()) [...me.boardEl.children].forEach((sq, q) => {   // the whole board hops, outward from the last disc
+      const img = sq.querySelector('img'), p = at(q);
+      if (img) img.animate([{ transform: 'none' }, { transform: 'translateY(-16%) scale(1.07)' }, { transform: 'none' }], { duration: 380, delay: 90 + 75 * Math.hypot(p.r - to.r, p.c - to.c), easing: 'ease-in-out' });
+    });
     return;
   }
-  if (me.phase === 0) {
-    me.phase = 1;
-    say('That\'s it. Now they have to go somewhere…', 'good');
-    await nap(900); if (pz !== me || !me.alive) return;
-    if (!await pzPlay(puzzleReply(me.state), otherSide(me.side))) return;
-    me.busy = false; drawPuzzle();
-    say('Now take your corner.', '');
-    return;
-  }
-  me.solvedNow = true; me.busy = false;
-  puzzleSolved();
-  me.boardEl.classList.add('solved');
+  if (pzStuck()) { me.misses++; track('puzzle_attempt', { puzzle_no: me.no, correct: 0 }); }
+  pzTell(); drawPuzzle();
 }
 function puzzleSolved() {
-  const P = STATS.puzzle, t = todayKey(), first = !P.done[pz.no];
+  const P = STATS.puzzle, t = todayKey(), first = !P.done[pz.no], tries = pz.misses + 1;
   if (first) {
-    P.done[pz.no] = { tries: pz.tries, hint: pz.hint ? 1 : 0 };
+    P.done[pz.no] = { tries, hint: pz.hint ? 1 : 0 };
     const doneKeys = Object.keys(P.done); if (doneKeys.length > 400) delete P.done[doneKeys[0]];
     P.solved++;
-    if (pz.tries === 1 && !pz.hint) P.firstTry = (P.firstTry || 0) + 1;
+    if (tries === 1 && !pz.hint) P.firstTry = (P.firstTry || 0) + 1;
     if (P.last !== t) { P.streak = (P.last && dayDiff(P.last, t) === 1) ? P.streak + 1 : 1; P.last = t; P.best = Math.max(P.best, P.streak); }
     markPlayedToday();
     saveStats();
     const ids = ['puzzle1', ...commonUnlocks()];
-    if (pz.tries === 1 && !pz.hint) ids.push('puzzle_sharp');
+    if (tries === 1 && !pz.hint) ids.push('puzzle_sharp');
     if (P.streak >= 7) ids.push('puzzle7');
     unlock(ids);
-    track('puzzle_solved', { puzzle_no: pz.no, tries: pz.tries, hint: pz.hint ? 1 : 0, streak: P.streak });
+    track('puzzle_solved', { puzzle_no: pz.no, tries, hint: pz.hint ? 1 : 0, streak: P.streak });
     trackUser();
   }
   pz.solved = true;
-  say(`Corner taken! Solved in ${pz.tries} ${pz.tries === 1 ? 'try' : 'tries'}${pz.hint ? ' (with a hint)' : ''}.`, 'good');
+  say(`Blackout! Solved ${tries === 1 ? 'on the first try' : `in ${tries} tries`}${pz.hint ? ', with a hint' : ''}.`, 'good');
   drawPuzzle();
   refreshStatsBadges();
 }
+
 async function sharePuzzle() {
-  const rec = STATS.puzzle.done[pz.no] || { tries: pz.tries };
+  const rec = STATS.puzzle.done[pz.no] || { tries: pz.misses + 1 };
   const streak = puzzleStreakNow();
-  const marks = rec.tries <= 1 ? '✅' : '❌'.repeat(Math.min(rec.tries - 1, 5)) + '✅';
-  const text = `Daily Reversi puzzle #${pz.no} 📐\n${marks} solved in ${rec.tries} ${rec.tries === 1 ? 'try' : 'tries'}${rec.hint ? ' (hint)' : ''}${streak > 1 ? `\n🔥 ${streak}-day streak` : ''}\nplayonlinereversi.com`;
+  const marks = '⚪'.repeat(Math.min(rec.tries - 1, 5)) + '⚫';
+  const text = `Reversi Blackout #${pz.no}\n${marks} ${rec.tries === 1 ? 'first try' : `${rec.tries} tries`}${rec.hint ? ' (hint)' : ''}${streak > 1 ? `\n🔥 ${streak}-day streak` : ''}\nplayonlinereversi.com`;
   track('share', { content_type: 'puzzle', puzzle_no: pz.no });
   try {
     if (navigator.share) { await navigator.share({ text }); return; }
@@ -8622,7 +8632,7 @@ function wireStatsUi() {
   const row = document.getElementById('topbar-row1');
   const diff = document.getElementById('difficulty-btn');
   if (row && diff && !document.getElementById('puzzle-btn')) {
-    const pb = document.createElement('button'); pb.id = 'puzzle-btn'; pb.type = 'button'; pb.textContent = '🧩 Puzzle'; pb.title = 'Daily puzzle';
+    const pb = document.createElement('button'); pb.id = 'puzzle-btn'; pb.type = 'button'; pb.textContent = '🧩 Blackout'; pb.title = 'Blackout, the daily puzzle';
     const sb = document.createElement('button'); sb.id = 'stats-btn'; sb.type = 'button'; sb.textContent = '📊 Stats'; sb.title = 'Your stats';
     row.insertBefore(sb, diff); row.insertBefore(pb, sb);
     pb.addEventListener('click', () => openPuzzle());
@@ -8631,7 +8641,7 @@ function wireStatsUi() {
   const alt = document.querySelector('#mode-select .mode-alt-row');
   if (alt && !document.getElementById('menu-puzzle')) {
     const r2 = document.createElement('div'); r2.className = 'mode-alt-row menu-extra-row';
-    r2.innerHTML = '<button class="mode-btn mode-alt" id="menu-puzzle" type="button">🧩 Daily puzzle<span class="mode-sub">New every day</span></button>'
+    r2.innerHTML = '<button class="mode-btn mode-alt" id="menu-puzzle" type="button">🧩 Blackout<span class="mode-sub">New puzzle every day</span></button>'
       + '<button class="mode-btn mode-alt" id="menu-stats" type="button">📊 Your stats<span class="mode-sub">Rating and achievements</span></button>';
     alt.after(r2);
     document.getElementById('menu-puzzle').addEventListener('click', () => { closeModeSelect(); openPuzzle(); });
